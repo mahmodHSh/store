@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="خزنتي">
+<title>خزنتي — حافظة كلمات المرور</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script>
+try{var t=localStorage.getItem('vault_theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');document.documentElement.dataset.theme=t}catch(e){}
+</script>
+<style>
+:root{--font:'Tajawal','Space Mono',system-ui,sans-serif;--mono:'Space Mono',ui-monospace,Menlo,Consolas,monospace}
+[data-theme=light]{
+  --bg1:#f3efe2;--ink:#111111;--card:#ffffff;--input:#ffffff;--glass:#ffffff;--glass2:#ffe600;--border:#111111;
+  --text:#111111;--muted:#4a4a4a;--accent:#ffe600;--accent2:#2d5bff;--ok:#00a35c;--warn:#e08a00;--bad:#e5252a;--pink:#ff5fa2;--blue:#6aa8ff;--green:#3dffa0;
+  --gridc:rgba(0,0,0,.07);
+}
+[data-theme=dark]{
+  --bg1:#111111;--ink:#f5f5f0;--card:#1c1c1c;--input:#262626;--glass:#1c1c1c;--glass2:#ffe600;--border:#f5f5f0;
+  --text:#f5f5f0;--muted:#b4b4aa;--accent:#ffe600;--accent2:#6aa8ff;--ok:#3dffa0;--warn:#ffb020;--bad:#ff5a5f;--pink:#ff5fa2;--blue:#6aa8ff;--green:#3dffa0;
+  --gridc:rgba(255,255,255,.06);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;border-radius:0}
+html,body{height:100%}
+body{font-family:var(--font);font-weight:500;color:var(--text);background-color:var(--bg1);
+  background-image:linear-gradient(var(--gridc) 1px,transparent 1px),linear-gradient(90deg,var(--gridc) 1px,transparent 1px);background-size:28px 28px;min-height:100vh;overflow-x:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:none;background:none}
+::selection{background:var(--accent);color:#000}
+.app-root{position:relative;z-index:1;min-height:100vh;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:square;stroke-linejoin:miter;flex:none}
+.glass{background:var(--card);border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink)}
+
+/* inputs & buttons */
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.field>label{font-size:.85rem;font-weight:800}
+.inp{width:100%;background:var(--input);border:3px solid var(--ink);padding:11px 14px;outline:none;font-weight:700;transition:box-shadow .12s,transform .12s}
+.inp:focus{box-shadow:4px 4px 0 var(--accent2);transform:translate(-2px,-2px)}
+.inp::placeholder{color:var(--muted);font-weight:500}
+textarea.inp{resize:vertical;min-height:90px;line-height:1.7}
+select.inp option{color:#111;background:#fff}
+.inp-wrap{position:relative;display:flex;align-items:center}
+.inp-wrap .inp{padding-left:84px;padding-right:14px}
+.inp-wrap .tools{position:absolute;inset-inline-end:4px;display:flex;gap:2px}
+.ibtn{width:34px;height:34px;display:grid;place-items:center;border:2px solid transparent;transition:.1s;color:var(--text)}
+.ibtn:hover{background:var(--accent);color:#000;border-color:var(--ink)}
+.ibtn.on{color:var(--warn)}
+.ibtn.on:hover{color:#000}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 18px;font-weight:800;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);transition:transform .08s,box-shadow .08s;white-space:nowrap;background:var(--card)}
+.btn:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--ink)}
+.btn:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--ink)}
+.btn.primary{background:var(--accent);color:#000}
+.btn.ghost{background:var(--card);color:var(--text)}
+.btn.danger{background:var(--bad);color:#000}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:4px 4px 0 var(--ink)}
+.btn.block{width:100%}
+.meter{height:12px;border:2px solid var(--ink);background:var(--input);overflow:hidden;margin-top:2px}
+.meter>i{display:block;height:100%;width:0;transition:.25s}
+.meter-l{font-size:.78rem;font-weight:700;min-height:1.1em}
+.err{color:var(--bad);font-weight:800;font-size:.85rem;min-height:1.2em;margin-top:-6px;margin-bottom:8px}
+
+/* auth */
+.auth{min-height:100vh;display:grid;place-items:center;padding:20px}
+.auth-card{width:min(440px,100%);padding:34px 28px;text-align:center;animation:pop .35s steps(6)}
+@keyframes pop{from{opacity:0;transform:translate(-8px,8px)}}
+.logo{width:72px;height:72px;margin:0 auto 18px;display:grid;place-items:center;background:var(--accent);color:#000;border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink)}
+.logo svg{width:36px;height:36px}
+.auth h1{font-size:1.7rem;font-weight:800;margin-bottom:8px;text-transform:uppercase}
+.auth p.sub{color:var(--muted);margin-bottom:22px;line-height:1.7;font-size:.95rem;font-weight:500}
+.auth .field{text-align:start}
+.steps{display:flex;justify-content:center;gap:8px;margin-bottom:20px}
+.steps i{width:44px;height:10px;border:2px solid var(--ink);background:var(--input)}
+.steps i.on{background:var(--accent)}
+.bio-btn{margin-top:14px}
+.auth-theme{position:fixed;top:16px;inset-inline-start:16px;z-index:5;width:44px;height:44px;background:var(--accent);color:#000;border:3px solid var(--ink)!important;box-shadow:4px 4px 0 var(--ink)}
+
+/* layout */
+.shell{max-width:1280px;margin:0 auto;padding:18px;display:grid;grid-template-columns:250px 1fr;gap:20px;align-items:start}
+.topbar{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--accent);color:#000}
+.topbar .ibtn{color:#000;border-color:#000}
+.topbar .ibtn:hover{background:#000;color:var(--accent)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.3rem;margin-inline-end:auto;text-transform:uppercase;letter-spacing:.02em}
+.brand .logo{width:42px;height:42px;margin:0;box-shadow:3px 3px 0 #000;background:#fff;border-color:#000}
+.brand .logo svg{width:22px;height:22px}
+.top-actions{display:flex;gap:6px}
+.searchbar{grid-column:1/-1;position:sticky;top:10px;z-index:20;display:flex;align-items:center;padding:8px;background:var(--card)}
+.searchbar{gap:8px}
+.sb-field{position:relative;flex:1;min-width:0;display:flex;align-items:center}
+.sb-field svg{position:absolute;inset-inline-start:14px;pointer-events:none}
+.btn.sb-btn{width:50px;height:50px;padding:0;flex:none;background:var(--card);color:var(--text)}
+.btn.sb-btn.on{background:var(--accent);color:#000;transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.searchbar .inp{padding-inline-start:46px;border-width:2px;font-size:1rem}
+.side{padding:14px;position:sticky;top:90px}
+.side h3{font-size:.8rem;font-weight:800;margin:2px 4px 10px;text-transform:uppercase;letter-spacing:.06em;border-bottom:3px solid var(--ink);padding-bottom:8px}
+.cat{width:100%;display:flex;align-items:center;gap:10px;padding:9px 10px;text-align:start;margin-bottom:6px;border:2px solid transparent;font-weight:700;transition:.08s}
+.cat:hover{border-color:var(--ink);background:var(--input)}
+.cat.on{background:var(--accent);color:#000;border-color:var(--ink);box-shadow:3px 3px 0 var(--ink)}
+.cat .em{font-size:1.1rem;width:26px;text-align:center}
+.cat .n{margin-inline-start:auto;font-size:.78rem;font-family:var(--mono);font-weight:700;border:2px solid currentColor;padding:0 7px}
+.cat-add{border:2px dashed var(--ink);justify-content:center;margin-top:10px;margin-bottom:0}
+.cat-add:hover{background:var(--accent);color:#000;border-style:solid}
+.cat-tools{display:flex;gap:8px;margin-bottom:12px}
+.mini{width:42px;height:42px;display:grid;place-items:center;flex:none;background:var(--accent);color:#000;border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);transition:transform .08s,box-shadow .08s}
+.mini.alt{background:var(--card);color:var(--text)}
+.mini:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--ink)}
+.mini:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink)}
+.mini.dim{opacity:.45}
+.main{min-width:0}
+.stats-wrap{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;margin-bottom:0;transition:grid-template-rows .5s cubic-bezier(.22,1,.36,1),opacity .35s ease,margin-bottom .5s cubic-bezier(.22,1,.36,1),visibility 0s linear .5s}
+.stats-wrap.open{grid-template-rows:1fr;opacity:1;visibility:visible;margin-bottom:10px;transition-delay:0s}
+.stats-in{overflow:hidden;min-height:0;margin:0 -12px;padding:0 12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding:2px 0 12px}
+.stats-wrap .stat{transform:translateY(-14px);transition:transform .5s cubic-bezier(.22,1,.36,1)}
+.stats-wrap.open .stat{transform:none}
+.stats-wrap.open .stat:nth-child(2){transition-delay:.05s}
+.stats-wrap.open .stat:nth-child(3){transition-delay:.1s}
+.stats-wrap.open .stat:nth-child(4){transition-delay:.15s}
+.stat{padding:14px 16px;display:flex;flex-direction:column;gap:2px;color:#000}
+.stat:nth-child(1){background:var(--blue)}.stat:nth-child(2){background:var(--accent)}.stat:nth-child(3){background:var(--pink)}.stat:nth-child(4){background:var(--green)}
+.stat b{font-size:2.1rem;font-weight:800;font-family:var(--mono);line-height:1.1}
+.stat span{font-size:.82rem;font-weight:800}
+.toolbar{display:flex;align-items:center;gap:10px;margin-bottom:18px;flex-wrap:wrap}
+.toolbar h2{font-size:1.25rem;font-weight:800;margin-inline-end:auto;text-transform:uppercase}
+.toolbar select{width:auto;padding:9px 12px}
+.toolbar .btn{padding:9px 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px}
+.card{padding:14px;display:flex;flex-direction:column;gap:12px;transition:transform .1s,box-shadow .1s;animation:pop .3s steps(5) both}
+.card:hover{transform:translate(-3px,-3px);box-shadow:9px 9px 0 var(--ink)}
+.card-h{display:flex;align-items:center;gap:12px}
+.av{width:46px;height:46px;display:grid;place-items:center;font-weight:800;font-size:1.25rem;color:#000;flex:none;border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink)}
+.card-t{min-width:0;flex:1}
+.card-t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:1.05rem;font-weight:800}
+.card-t small{color:var(--muted);font-size:.78rem;font-family:var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.row{display:flex;align-items:center;gap:6px;background:var(--input);border:2px solid var(--ink);padding:3px 3px 3px 4px;padding-inline:10px 3px}
+.row .v{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.9rem;font-weight:700;direction:ltr;text-align:start}
+.row .v.pw{font-family:var(--mono);letter-spacing:.06em}
+.row .lbl{font-size:.7rem;font-weight:800;flex:none;background:var(--ink);color:var(--bg1);padding:1px 6px}
+.note{font-size:.84rem;color:var(--muted);line-height:1.6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;border-inline-start:4px solid var(--accent);padding-inline-start:8px}
+.card-f{display:flex;align-items:center;gap:8px;font-size:.76rem;font-weight:700}
+.tag{padding:2px 9px;border:2px solid var(--ink);background:var(--input)}
+.dot{width:10px;height:10px;display:inline-block;margin-inline-end:5px;border:2px solid var(--ink)}
+.empty{grid-column:1/-1;text-align:center;padding:50px 20px;border:3px dashed var(--ink);color:var(--muted);font-weight:700}
+.empty .big{font-size:3rem;margin-bottom:10px}
+
+/* modal */
+#modal{position:fixed;inset:0;z-index:100;display:none;place-items:center;padding:16px}
+#modal.open{display:grid}
+.backdrop{position:absolute;inset:0;background:rgba(0,0,0,.65);animation:fade .15s}
+@keyframes fade{from{opacity:0}}
+.sheet{position:relative;width:min(480px,100%);max-height:92vh;overflow:auto;padding:22px;animation:pop .25s steps(5);box-shadow:10px 10px 0 var(--accent)}
+.sheet.wide{width:min(560px,100%)}
+.sheet h2{font-size:1.3rem;font-weight:800;margin-bottom:18px;display:flex;align-items:center;gap:10px;text-transform:uppercase;border-bottom:3px solid var(--ink);padding-bottom:10px}
+.sheet .x{margin-inline-start:auto}
+.actions{display:flex;gap:12px;margin-top:10px;flex-wrap:wrap}
+.actions .btn{flex:1}
+.gen{padding:14px;background:var(--input);border:3px dashed var(--ink);margin-bottom:14px;display:none}
+.gen.open{display:block}
+.gen label.ck{display:inline-flex;align-items:center;gap:6px;margin:6px 12px 6px 0;font-size:.85rem;font-weight:700;cursor:pointer}
+.gen input[type=range]{width:100%;accent-color:var(--accent2)}
+.gen input[type=checkbox]{accent-color:var(--accent2);width:16px;height:16px}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:2px dashed var(--ink);font-weight:800}
+.sw:last-child{border:0}
+.sw small{display:block;color:var(--muted);font-size:.78rem;margin-top:2px;line-height:1.5;font-weight:500}
+.emoji-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.emoji-row button{width:40px;height:40px;font-size:1.2rem;background:var(--input);border:2px solid var(--ink)}
+.emoji-row button.on{background:var(--accent);box-shadow:3px 3px 0 var(--ink)}
+.cm-row{display:flex;align-items:center;gap:8px;padding:8px 10px;border:2px solid var(--ink);margin-bottom:10px;background:var(--input);font-weight:800}
+.cm-row .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cm-row small{font-family:var(--mono);color:var(--muted)}
+.cm-row .ibtn{border-color:var(--ink)}
+.cm-row .ibtn.del:hover{background:var(--bad)}
+#toasts{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:200;display:flex;flex-direction:column;gap:10px;align-items:center;pointer-events:none;width:max-content;max-width:92vw}
+.toast{padding:10px 18px;font-weight:800;font-size:.92rem;animation:pop .2s steps(4);background:var(--accent);color:#000;border:3px solid #000;box-shadow:4px 4px 0 #000}
+.fab{display:none}
+
+/* custom select */
+.fs{position:relative;display:inline-block;min-width:0}
+.field .fs{display:block}
+.fs-btn{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;text-align:start;width:100%;white-space:nowrap}
+.toolbar .fs-btn{padding:9px 12px}
+.fs-btn svg{transition:transform .2s}
+.fs.open .fs-btn svg{transform:rotate(180deg)}
+.fs-menu{position:absolute;z-index:60;top:calc(100% + 8px);inset-inline-start:0;min-width:100%;background:var(--card);border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);display:none;max-height:260px;overflow:auto}
+.fs.open .fs-menu{display:block;animation:pop .2s steps(4)}
+.fs-opt{display:block;width:100%;text-align:start;padding:11px 14px;font-weight:800;border-bottom:2px solid var(--ink);color:var(--text);white-space:nowrap}
+.fs-opt:last-child{border-bottom:0}
+.fs-opt:hover{background:var(--input)}
+.fs-opt.on{background:var(--accent);color:#000}
+/* install banner */
+#ibanner{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;width:min(560px,calc(100% - 24px));transform:translate(-50%,-160%);z-index:150;display:flex;align-items:center;gap:12px;padding:10px 10px 10px 12px;background:var(--accent);color:#000;border:3px solid #000;box-shadow:6px 6px 0 #000;transition:transform .55s cubic-bezier(.22,1,.36,1)}
+#ibanner.show{transform:translate(-50%,0)}
+#ibanner img{width:46px;height:46px;border:3px solid #000;flex:none;display:block}
+#ibanner .tx{flex:1;min-width:0;line-height:1.35}
+#ibanner b{display:block;font-weight:800;font-size:1rem}
+#ibanner span{font-size:.8rem;font-weight:700}
+#ibanner .btn{padding:8px 14px;background:#fff;color:#000;border-color:#000;box-shadow:3px 3px 0 #000}
+#ibanner .ibtn{color:#000;border-color:#000;flex:none}
+#ibanner .ibtn:hover{background:#000;color:var(--accent)}
+@media(max-width:860px){
+  .glass{box-shadow:4px 4px 0 var(--ink)}
+  .shell{grid-template-columns:1fr;padding:12px;gap:14px}
+  .brand .tx{font-size:1.1rem}
+  .searchbar{top:8px}
+  .side{position:static;padding:10px;display:flex;overflow-x:auto;gap:8px;scrollbar-width:none;align-items:center}
+  .side::-webkit-scrollbar{display:none}
+  .side h3{display:none}
+  .cat{width:auto;white-space:nowrap;margin:0;flex:none;border-color:var(--ink)}
+  .cat .n{display:none}
+  .cat-add{margin:0;border-style:dashed}
+  .cat-tools{margin:0;flex:none}
+  .stats{grid-template-columns:repeat(2,1fr);gap:10px}
+  .grid{grid-template-columns:1fr;gap:16px}
+  .tb-add{display:none}
+  .toolbar h2{flex-basis:100%}
+  .fab{display:grid;position:fixed;bottom:20px;inset-inline-start:20px;width:60px;height:60px;place-items:center;z-index:30;background:var(--accent);color:#000;border:3px solid #000;box-shadow:5px 5px 0 #000}
+  .fab:active{transform:translate(4px,4px);box-shadow:0 0 0 #000}
+  .fab svg{width:28px;height:28px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app-root" id="root"></div>
+<div id="modal"></div>
+<div id="toasts"></div>
+
+<script>
+'use strict';
+/* ============ helpers ============ */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const te=new TextEncoder(), td=new TextDecoder();
+const toB64=u=>{let s='';for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s)};
+const fromB64=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>crypto.getRandomValues(new Uint32Array(2)).join('-')+Date.now().toString(36);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+const P={
+ lock:'<path d="M7 11V8a5 5 0 0 1 10 0v3"/><rect x="4" y="11" width="16" height="10" rx="3"/><path d="M12 15v2"/>',
+ shield:'<path d="M12 3 4 6v6c0 4.5 3.2 7.8 8 9 4.8-1.2 8-4.5 8-9V6l-8-3z"/><path d="m9 12 2 2 4-4"/>',
+ sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+ moon:'<path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/>',
+ search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+ eyeoff:'<path d="M3 3l18 18M10.6 5.1A9.7 9.7 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4M6.5 6.6C3.6 8.4 2 12 2 12s3.5 7 10 7c1.7 0 3.2-.4 4.5-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+ copy:'<rect x="9" y="9" width="12" height="12" rx="3"/><path d="M5 15V6a3 3 0 0 1 3-3h9"/>',
+ star:'<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z"/>',
+ edit:'<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/>',
+ gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+ finger:'<path d="M12 11v3a8 8 0 0 1-1.5 4.7"/><path d="M8 14a4 4 0 0 1 8 0c0 2-.3 4-1.2 5.8"/><path d="M5 12a7 7 0 0 1 14 0c0 2.5-.4 4.5-1.3 6.5"/><path d="M8.5 21c.8-1.3 1.4-3 1.5-5"/><path d="M4 8.5A9 9 0 0 1 12 3a9 9 0 0 1 8 5.5"/>',
+ dice:'<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1" fill="currentColor"/>',
+ x:'<path d="M6 6l12 12M18 6 6 18"/>',
+ chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+ chev:'<path d="m6 9 6 6 6-6"/>',
+ link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'
+};
+const ic=(n,extra='')=>`<svg class="i" viewBox="0 0 24 24" ${extra}>${P[n]}</svg>`;
+
+function toast(msg,ms=2200){const t=document.createElement('div');t.className='toast';t.textContent=msg;$('#toasts').appendChild(t);setTimeout(()=>{t.style.transition='.3s';t.style.opacity=0;setTimeout(()=>t.remove(),300)},ms)}
+function modal(html,wide){const m=$('#modal');m.innerHTML=`<div class="backdrop"></div><div class="glass sheet ${wide?'wide':''}">${html}</div>`;m.classList.add('open');$('.backdrop',m).onclick=closeModal;return $('.sheet',m)}
+function closeModal(){const m=$('#modal');m.classList.remove('open');m.innerHTML=''}
+function confirmBox(title,text,okLabel='تأكيد',danger=true){return new Promise(res=>{const s=modal(`<h2>${esc(title)}</h2><p style="color:var(--muted);line-height:1.8;margin-bottom:18px">${esc(text)}</p><div class="actions"><button class="btn ${danger?'danger':'primary'}" id="cy">${esc(okLabel)}</button><button class="btn ghost" id="cn">إلغاء</button></div>`);$('#cy',s).onclick=()=>{closeModal();res(true)};$('#cn',s).onclick=()=>{closeModal();res(false)}})}
+
+/* ============ theme ============ */
+function setTheme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem('vault_theme',t)}catch(e){}$$('[data-themebtn]').forEach(b=>b.innerHTML=ic(t==='dark'?'sun':'moon'));$('meta[name=theme-color]').content=t==='dark'?'#111111':'#ffe600'}
+function toggleTheme(){setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark')}
+
+/* ============ crypto ============ */
+const ITER=310000;
+async function deriveRaw(pw,salt,iter){const km=await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveBits']);return new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:iter,hash:'SHA-256'},km,256))}
+const aesKey=raw=>crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
+async function encBytes(raw,bytes){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await aesKey(raw),bytes));return{iv:toB64(iv),ct:toB64(ct)}}
+async function decBytes(raw,o){return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:fromB64(o.iv)},await aesKey(raw),fromB64(o.ct)))}
+const encJSON=(raw,obj)=>encBytes(raw,te.encode(JSON.stringify(obj)));
+const decJSON=async(raw,o)=>JSON.parse(td.decode(await decBytes(raw,o)));
+
+/* ============ state ============ */
+const DEF_CATS=[{id:'general',name:'عام',em:'🗂️'},{id:'social',name:'تواصل اجتماعي',em:'💬'},{id:'bank',name:'بنوك ومال',em:'🏦'},{id:'work',name:'عمل',em:'💼'},{id:'shop',name:'تسوّق',em:'🛍️'},{id:'fun',name:'ترفيه',em:'🎮'},{id:'other',name:'أخرى',em:'✨'}];
+let meta=null, rawKey=null, S=null;
+let ui={cat:'all',q:'',sort:'new',shown:new Set(),stats:(()=>{try{return localStorage.getItem('vault_stats')==='1'}catch(e){return false}})()};
+function loadMeta(){try{meta=JSON.parse(localStorage.getItem('vault_meta')||'null')}catch(e){meta=null}}
+async function persist(){meta.data=await encJSON(rawKey,S);localStorage.setItem('vault_meta',JSON.stringify(meta))}
+
+/* ============ strength / generator ============ */
+function strength(p){
+  if(!p)return 0;let s=0;const L=p.length;
+  if(L>=8)s++;if(L>=12)s++;if(L>=16)s++;
+  const c=[/[a-z]/,/[A-Z]/,/\d/,/[^A-Za-z0-9]/].filter(r=>r.test(p)).length;
+  if(c>=3)s++;if(c===4)s++;
+  if(/^(.)\1+$/.test(p)||/(password|123456|qwerty|admin|111111|000000|abc123)/i.test(p)||L<6)s=Math.min(s,1);
+  return s<=1?1:s===2?2:s<=4?3:4;
+}
+const SL=[['',''],['ضعيفة','var(--bad)'],['متوسطة','var(--warn)'],['جيدة','var(--accent2)'],['قوية جدًا','var(--ok)']];
+function paintMeter(el,lab,pw){const l=strength(pw);el.style.width=pw?l*25+'%':'0';el.style.background=SL[l][1];lab.textContent=pw?'قوة كلمة المرور: '+SL[l][0]:''}
+function rnd(n){const a=new Uint32Array(1),lim=4294967296-(4294967296%n);let x;do{crypto.getRandomValues(a);x=a[0]}while(x>=lim);return x%n}
+function genPass(len,o){
+  const sets=[];if(o.lower)sets.push('abcdefghijkmnopqrstuvwxyz');if(o.upper)sets.push('ABCDEFGHJKLMNPQRSTUVWXYZ');if(o.digits)sets.push('23456789');if(o.symbols)sets.push('!@#$%^&*-_+=?');
+  if(!sets.length)sets.push('abcdefghijkmnopqrstuvwxyz');
+  const all=sets.join('');const out=sets.map(s=>s[rnd(s.length)]);
+  while(out.length<len)out.push(all[rnd(all.length)]);
+  for(let i=out.length-1;i>0;i--){const j=rnd(i+1);[out[i],out[j]]=[out[j],out[i]]}
+  return out.slice(0,len).join('');
+}
+
+/* ============ biometrics (WebAuthn) ============ */
+async function bioAvailable(){try{return !!(window.PublicKeyCredential&&window.isSecureContext&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())}catch(e){return false}}
+async function prfSecret(credId,salt){
+  const r=await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:'public-key',id:credId}],userVerification:'required',timeout:60000,extensions:{prf:{eval:{first:salt}}}}});
+  const f=r.getClientExtensionResults().prf?.results?.first;return f?new Uint8Array(f):null;
+}
+async function enableBio(){
+  const cred=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:'خزنتي'},user:{id:crypto.getRandomValues(new Uint8Array(16)),name:'vault',displayName:'خزنتي'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},timeout:60000,extensions:{prf:{}}}});
+  const id=new Uint8Array(cred.rawId);let mode='gate';const salt=crypto.getRandomValues(new Uint8Array(32));
+  if(cred.getClientExtensionResults().prf?.enabled){
+    try{const sec=await prfSecret(id,salt);if(sec){meta.bio={mode:'prf',id:toB64(id),salt:toB64(salt),wrap:await encBytes(sec,rawKey)};mode='prf'}}catch(e){}
+  }
+  if(mode==='gate')meta.bio={mode:'gate',id:toB64(id),raw:toB64(rawKey)};
+  localStorage.setItem('vault_meta',JSON.stringify(meta));return mode;
+}
+async function bioUnlockRaw(){
+  const b=meta.bio,id=fromB64(b.id);
+  if(b.mode==='prf'){const sec=await prfSecret(id,fromB64(b.salt));if(!sec)throw 0;return await decBytes(sec,b.wrap)}
+  await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:'public-key',id}],userVerification:'required',timeout:60000}});
+  return fromB64(b.raw);
+}
+
+/* ============ auth screens ============ */
+function authShell(inner){
+  $('#root').innerHTML=`<button class="ibtn auth-theme glass" data-themebtn onclick="toggleTheme()" aria-label="تبديل الوضع"></button><div class="auth"><div class="glass auth-card">${inner}</div></div>`;
+  setTheme(document.documentElement.dataset.theme);
+}
+function showSetup(step=1,first=''){
+  authShell(`
+   <div class="logo">${ic('shield')}</div>
+   <h1>${step===1?'أهلًا بك في خزنتي':'أكّد كلمة المرور'}</h1>
+   <p class="sub">${step===1?'اختر كلمة مرور رئيسية قوية. هي المفتاح الوحيد لخزنتك ولا يمكن استرجاعها إذا نسيتها.':'اكتب كلمة المرور مرة ثانية للتأكد إنك كتبتها صح.'}</p>
+   <div class="steps"><i class="on"></i><i class="${step===2?'on':''}"></i></div>
+   <div class="field"><label>${step===1?'كلمة المرور الرئيسية':'أعد كتابة كلمة المرور'}</label>
+    <div class="inp-wrap"><input class="inp" id="pw" type="password" autocomplete="new-password" autofocus><div class="tools"><button class="ibtn" id="eye" type="button">${ic('eye')}</button></div></div>
+    ${step===1?'<div class="meter"><i id="mt"></i></div><div class="meter-l" id="ml"></div>':''}
+   </div>
+   <div class="err" id="err"></div>
+   <button class="btn primary block" id="go">${step===1?'التالي':'إنشاء الخزنة'}</button>
+   ${step===2?'<button class="btn ghost block" style="margin-top:10px" id="back">رجوع</button>':''}
+  `);
+  const pw=$('#pw');$('#eye').onclick=()=>{const h=pw.type==='password';pw.type=h?'text':'password';$('#eye').innerHTML=ic(h?'eyeoff':'eye')};
+  if(step===1)pw.oninput=()=>paintMeter($('#mt'),$('#ml'),pw.value);
+  const go=async()=>{
+    const v=pw.value;
+    if(step===1){if(v.length<8)return $('#err').textContent='لازم تكون 8 أحرف على الأقل';if(strength(v)<2)return $('#err').textContent='كلمة المرور ضعيفة، جرّب تضيف أحرف وأرقام ورموز';showSetup(2,v)}
+    else{
+      if(v!==first)return $('#err').textContent='كلمتا المرور غير متطابقتين';
+      $('#go').disabled=true;$('#go').textContent='جارٍ إنشاء الخزنة…';
+      const salt=crypto.getRandomValues(new Uint8Array(16));rawKey=await deriveRaw(v,salt,ITER);
+      S={entries:[],cats:[],settings:{autoLock:5}};
+      meta={v:1,salt:toB64(salt),iter:ITER};await persist();startApp();toast('تم إنشاء الخزنة 🔐');
+    }
+  };
+  $('#go').onclick=go;pw.onkeydown=e=>{if(e.key==='Enter')go()};
+  if($('#back'))$('#back').onclick=()=>showSetup(1);
+}
+let fails=0;
+async function showUnlock(){
+  const bio=meta.bio&&await bioAvailable();
+  authShell(`
+   <div class="logo">${ic('lock')}</div>
+   <h1>خزنتي مقفلة</h1>
+   <p class="sub">اكتب كلمة المرور الرئيسية لفتح الخزنة</p>
+   <div class="field"><div class="inp-wrap"><input class="inp" id="pw" type="password" placeholder="كلمة المرور" autocomplete="current-password" autofocus><div class="tools"><button class="ibtn" id="eye" type="button">${ic('eye')}</button></div></div></div>
+   <div class="err" id="err"></div>
+   <button class="btn primary block" id="go">${ic('lock')} فتح الخزنة</button>
+   ${bio?`<button class="btn ghost block bio-btn" id="bio">${ic('finger')} الدخول بالبصمة</button>`:''}
+  `);
+  const pw=$('#pw');$('#eye').onclick=()=>{const h=pw.type==='password';pw.type=h?'text':'password';$('#eye').innerHTML=ic(h?'eyeoff':'eye')};
+  const go=async()=>{
+    const v=pw.value;if(!v)return;$('#go').disabled=true;$('#err').textContent='';
+    try{const raw=await deriveRaw(v,fromB64(meta.salt),meta.iter);S=await decJSON(raw,meta.data);rawKey=raw;fails=0;startApp()}
+    catch(e){fails++;await sleep(Math.min(fails*600,4000));$('#err').textContent='كلمة المرور غير صحيحة';$('#go').disabled=false;pw.select()}
+  };
+  $('#go').onclick=go;pw.onkeydown=e=>{if(e.key==='Enter')go()};
+  if(bio){$('#bio').onclick=async()=>{try{const raw=await bioUnlockRaw();S=await decJSON(raw,meta.data);rawKey=raw;startApp()}catch(e){$('#err').textContent='تعذّر التحقق بالبصمة، استخدم كلمة المرور'}};}
+}
+
+/* ============ main app ============ */
+let idleT=null;
+function resetIdle(){clearTimeout(idleT);const m=S?.settings?.autoLock;if(m>0)idleT=setTimeout(lock,m*60000)}
+['pointerdown','keydown','touchstart','scroll'].forEach(ev=>addEventListener(ev,()=>{if(S)resetIdle()},{passive:true}));
+function lock(){S=null;rawKey=null;ui={cat:'all',q:'',sort:ui.sort||'new',shown:new Set(),stats:ui.stats};closeModal();clearTimeout(idleT);showUnlock()}
+
+function startApp(){
+  if(S.entries.length===0&&S.cats.length===DEF_CATS.length&&DEF_CATS.every((d,i)=>S.cats[i]&&S.cats[i].id===d.id&&S.cats[i].name===d.name)){S.cats=[];persist()}
+  $('#root').innerHTML=`
+  <div class="shell">
+    <header class="glass topbar">
+      <div class="brand"><div class="logo">${ic('shield')}</div><span class="tx">خزنتي</span></div>
+      <div class="top-actions">
+        <button class="ibtn" data-themebtn onclick="toggleTheme()" title="الوضع الليلي/النهاري"></button>
+        <button class="ibtn" id="bset" title="الإعدادات">${ic('gear')}</button>
+        <button class="ibtn" id="block" title="قفل الخزنة">${ic('lock')}</button>
+      </div>
+    </header>
+    <div class="glass searchbar"><div class="sb-field">${ic('search')}<input class="inp" id="q" placeholder="ابحث بالاسم، المستخدم، الموقع أو الملاحظات…" autocomplete="off"></div><button class="btn ghost sb-btn" id="tstat" type="button" aria-label="الإحصائيات">${ic('chart')}</button></div>
+    <aside class="glass side" id="side"></aside>
+    <main class="main">
+      <div class="stats-wrap ${ui.stats?'open':''}" id="statswrap"><div class="stats-in"><div class="stats" id="stats"></div></div></div>
+      <div class="toolbar">
+        <h2 id="ttl"></h2>
+        <select class="inp" id="sort"><option value="new">الأحدث</option><option value="az">الاسم (أ-ي)</option><option value="fav">المفضلة أولًا</option></select>
+        <button class="btn primary tb-add" id="add">${ic('plus')} إضافة كلمة مرور</button>
+      </div>
+      <div class="grid" id="list"></div>
+    </main>
+  </div>
+  <button class="fab" id="fab" aria-label="إضافة">${ic('plus')}</button>`;
+  setTheme(document.documentElement.dataset.theme);
+  $('#q').oninput=e=>{ui.q=e.target.value;renderList()};
+  $('#sort').value=ui.sort;$('#sort').onchange=e=>{ui.sort=e.target.value;renderList()};fancySelect($('#sort'));
+  const sl=()=>{const b=$('#tstat');b.classList.toggle('on',ui.stats);b.setAttribute('aria-pressed',String(ui.stats));b.title=ui.stats?'إخفاء الإحصائيات':'إظهار الإحصائيات';$('#statswrap').classList.toggle('open',ui.stats)};sl();
+  $('#tstat').onclick=()=>{ui.stats=!ui.stats;try{localStorage.setItem('vault_stats',ui.stats?'1':'0')}catch(e){}sl()};
+  $('#add').onclick=$('#fab').onclick=()=>entryForm();
+  $('#block').onclick=lock;$('#bset').onclick=settingsModal;
+  $('#list').onclick=listClick;
+  renderAll();resetIdle();
+}
+const NOCAT={id:'',name:'بدون تصنيف'};
+const catOf=id=>S.cats.find(c=>c.id===id)||NOCAT;
+const hue=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return h};
+function renderAll(){renderSide();renderStats();renderList()}
+function renderSide(){
+  const cnt=id=>S.entries.filter(e=>e.cat===id).length;
+  $('#side').innerHTML=`<h3>التصنيفات</h3>
+   <div class="cat-tools"><button class="mini" id="addcat" type="button" title="إضافة تصنيف" aria-label="إضافة تصنيف">${ic('plus')}</button><button class="mini alt ${S.cats.length?'':'dim'}" id="mancat" type="button" title="تعديل التصنيفات" aria-label="تعديل التصنيفات">${ic('edit')}</button></div>
+   <button class="cat ${ui.cat==='all'?'on':''}" data-cat="all"><span>الكل</span><span class="n">${S.entries.length}</span></button>
+   <button class="cat ${ui.cat==='fav'?'on':''}" data-cat="fav"><span>المفضلة</span><span class="n">${S.entries.filter(e=>e.fav).length}</span></button>
+   ${S.cats.map(c=>`<button class="cat ${ui.cat===c.id?'on':''}" data-cat="${esc(c.id)}"><span>${esc(c.name)}</span><span class="n">${cnt(c.id)}</span></button>`).join('')}
+   ${cnt('')?`<button class="cat ${ui.cat===''?'on':''}" data-cat=""><span>بدون تصنيف</span><span class="n">${cnt('')}</span></button>`:''}`;
+  $$('.cat[data-cat]',$('#side')).forEach(b=>b.onclick=()=>{ui.cat=b.dataset.cat;renderSide();renderList()});
+  $('#addcat').onclick=()=>catForm();
+  $('#mancat').onclick=()=>S.cats.length?manageCats():toast('ما في تصنيفات للتعديل، اضغط + لإضافة تصنيف');
+}
+function renderStats(){
+  const E=S.entries,weak=E.filter(e=>strength(e.pass)<=1).length;
+  const seen={},dup=new Set();E.forEach(e=>{if(!e.pass)return;if(seen[e.pass])dup.add(e.pass);seen[e.pass]=1});
+  const reused=E.filter(e=>dup.has(e.pass)).length;
+  $('#stats').innerHTML=`
+   <div class="glass stat"><b>${E.length}</b><span>كلمات المرور</span></div>
+   <div class="glass stat"><b>${E.filter(e=>e.fav).length}</b><span>المفضلة</span></div>
+   <div class="glass stat ${weak?'bad':''}"><b>${weak}</b><span>كلمات ضعيفة</span></div>
+   <div class="glass stat ${reused?'warn':''}"><b>${reused}</b><span>مكرّرة</span></div>`;
+}
+function filtered(){
+  const q=ui.q.trim().toLowerCase();
+  let r=S.entries.filter(e=>ui.cat==='all'||(ui.cat==='fav'?e.fav:e.cat===ui.cat));
+  if(q)r=r.filter(e=>[e.title,e.user,e.url,e.notes,catOf(e.cat).name].join(' ').toLowerCase().includes(q));
+  if(ui.sort==='az')r.sort((a,b)=>a.title.localeCompare(b.title,'ar'));
+  else if(ui.sort==='fav')r.sort((a,b)=>(b.fav-a.fav)||(b.upd-a.upd));
+  else r.sort((a,b)=>b.upd-a.upd);
+  return r;
+}
+function renderList(){
+  const r=filtered();
+  const name=ui.cat==='all'?'كل كلمات المرور':ui.cat==='fav'?'المفضلة':catOf(ui.cat).name;
+  $('#ttl').textContent=`${name} (${r.length})`;
+  if(!r.length){
+    $('#list').innerHTML=S.entries.length?`<div class="empty"><div class="big">🔍</div>ما في نتائج مطابقة</div>`
+      :`<div class="empty"><div class="big">🔐</div><b style="color:var(--text)">خزنتك فاضية</b><p style="margin:8px 0 18px">ابدأ بإضافة أول كلمة مرور</p><button class="btn primary" onclick="entryForm()">${ic('plus')} إضافة كلمة مرور</button></div>`;
+    return;
+  }
+  $('#list').innerHTML=r.map((e,i)=>{
+    const c=catOf(e.cat),sh=ui.shown.has(e.id),h=hue(e.title);
+    return `<article class="glass card" style="animation-delay:${Math.min(i,12)*30}ms" data-id="${e.id}">
+     <div class="card-h">
+       <div class="av" style="background:hsl(${h} 95% 62%)">${esc([...e.title][0]||'?')}</div>
+       <div class="card-t"><b>${esc(e.title)}</b><small>${esc(e.url||c.name)}</small></div>
+       ${e.url?`<button class="ibtn" data-act="open" title="فتح الموقع">${ic('link')}</button>`:''}
+       <button class="ibtn ${e.fav?'on':''}" data-act="fav" title="مفضلة">${ic('star',e.fav?'style="fill:currentColor"':'')}</button>
+     </div>
+     ${e.user?`<div class="row"><span class="lbl">المستخدم</span><span class="v">${esc(e.user)}</span><button class="ibtn" data-act="cu" title="نسخ">${ic('copy')}</button></div>`:''}
+     <div class="row"><span class="lbl">السر</span><span class="v pw">${sh?esc(e.pass):'••••••••••'}</span>
+       <button class="ibtn" data-act="eye" title="إظهار">${ic(sh?'eyeoff':'eye')}</button><button class="ibtn" data-act="cp" title="نسخ">${ic('copy')}</button></div>
+     ${e.notes?`<div class="note">${esc(e.notes)}</div>`:''}
+     <div class="card-f"><span class="tag">${esc(c.name)}</span><span style="margin-inline-start:auto"><i class="dot" style="background:${SL[strength(e.pass)][1]}"></i>${SL[strength(e.pass)][0]}</span><button class="ibtn" data-act="edit" title="تعديل">${ic('edit')}</button></div>
+    </article>`;
+  }).join('');
+}
+let clipT=null;
+async function copyText(t,label){
+  try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}
+  toast(label+' — راح تنمسح من الحافظة بعد 30 ثانية');clearTimeout(clipT);clipT=setTimeout(()=>{navigator.clipboard?.writeText('').catch(()=>{})},30000);
+}
+async function listClick(ev){
+  const b=ev.target.closest('[data-act]');if(!b)return;
+  const id=b.closest('.card').dataset.id,e=S.entries.find(x=>x.id===id);if(!e)return;
+  switch(b.dataset.act){
+    case 'eye':ui.shown.has(id)?ui.shown.delete(id):ui.shown.add(id);renderList();break;
+    case 'cp':copyText(e.pass,'تم نسخ كلمة المرور');break;
+    case 'cu':copyText(e.user,'تم نسخ اسم المستخدم');break;
+    case 'fav':e.fav=!e.fav;await persist();renderAll();break;
+    case 'edit':entryForm(e);break;
+    case 'open':{let u=e.url;if(!/^https?:\/\//i.test(u))u='https://'+u;window.open(u,'_blank','noopener,noreferrer');break}
+  }
+}
+
+/* ============ forms ============ */
+function entryForm(e){
+  const isNew=!e;e=e||{title:'',user:'',pass:'',url:'',notes:'',cat:ui.cat!=='all'&&ui.cat!=='fav'?ui.cat:'',fav:false};
+  const s=modal(`
+   <h2>${isNew?'إضافة كلمة مرور':'تعديل'}<button class="ibtn x" id="cl">${ic('x')}</button></h2>
+   <div class="field"><label>العنوان / اسم الموقع *</label><input class="inp" id="f-t" value="${esc(e.title)}" placeholder="مثال: Gmail"></div>
+   <div class="field"><label>اسم المستخدم / الإيميل</label><input class="inp" id="f-u" dir="ltr" style="text-align:start" value="${esc(e.user)}" autocomplete="off"></div>
+   <div class="field"><label>كلمة المرور</label>
+     <div class="inp-wrap"><input class="inp" id="f-p" dir="ltr" style="text-align:start" type="password" value="${esc(e.pass)}" autocomplete="new-password">
+      <div class="tools"><button class="ibtn" id="f-eye" type="button">${ic('eye')}</button><button class="ibtn" id="f-gen" type="button" title="مولّد كلمات المرور">${ic('dice')}</button></div></div>
+     <div class="meter"><i id="mt"></i></div><div class="meter-l" id="ml"></div></div>
+   <div class="gen" id="gen">
+     <div style="display:flex;justify-content:space-between;font-size:.85rem;margin-bottom:6px"><span>الطول</span><b id="glen">18</b></div>
+     <input type="range" id="gr" min="8" max="40" value="18">
+     <div style="margin-top:6px"><label class="ck"><input type="checkbox" id="g1" checked> A-Z</label><label class="ck"><input type="checkbox" id="g2" checked> a-z</label><label class="ck"><input type="checkbox" id="g3" checked> 0-9</label><label class="ck"><input type="checkbox" id="g4" checked> !@#</label></div>
+     <button class="btn ghost block" id="gdo" type="button" style="margin-top:8px">${ic('dice')} توليد كلمة مرور</button>
+   </div>
+   <div class="field"><label>رابط الموقع</label><input class="inp" id="f-l" dir="ltr" style="text-align:start" value="${esc(e.url)}" placeholder="example.com"></div>
+   <div class="field"><label>التصنيف</label><select class="inp" id="f-c"><option value="" ${!e.cat?'selected':''}>بدون تصنيف</option>${S.cats.map(c=>`<option value="${esc(c.id)}" ${c.id===e.cat?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
+   <div class="field"><label>ملاحظات</label><textarea class="inp" id="f-n" placeholder="أي تفاصيل إضافية: أسئلة الأمان، أكواد الاسترجاع…">${esc(e.notes)}</textarea></div>
+   <div class="err" id="err"></div>
+   <div class="actions"><button class="btn primary" id="sv">حفظ</button>${isNew?'':'<button class="btn danger" id="del" style="flex:none">حذف</button>'}</div>`,true);
+  $('#cl',s).onclick=closeModal;
+  fancySelect($('#f-c',s));
+  const pw=$('#f-p',s),upd=()=>paintMeter($('#mt',s),$('#ml',s),pw.value);upd();pw.oninput=upd;
+  $('#f-eye',s).onclick=()=>{const h=pw.type==='password';pw.type=h?'text':'password';$('#f-eye',s).innerHTML=ic(h?'eyeoff':'eye')};
+  $('#f-gen',s).onclick=()=>$('#gen',s).classList.toggle('open');
+  $('#gr',s).oninput=()=>$('#glen',s).textContent=$('#gr',s).value;
+  $('#gdo',s).onclick=()=>{pw.value=genPass(+$('#gr',s).value,{upper:$('#g1',s).checked,lower:$('#g2',s).checked,digits:$('#g3',s).checked,symbols:$('#g4',s).checked});pw.type='text';$('#f-eye',s).innerHTML=ic('eyeoff');upd()};
+  $('#sv',s).onclick=async()=>{
+    const t=$('#f-t',s).value.trim();if(!t)return $('#err',s).textContent='اكتب عنوان أو اسم الموقع';
+    const o={...e,title:t,user:$('#f-u',s).value.trim(),pass:pw.value,url:$('#f-l',s).value.trim(),cat:$('#f-c',s).value,notes:$('#f-n',s).value.trim(),upd:Date.now()};
+    if(isNew){o.id=uid();o.created=Date.now();S.entries.push(o)}else Object.assign(S.entries.find(x=>x.id===e.id),o);
+    await persist();closeModal();renderAll();toast(isNew?'تمت الإضافة ✅':'تم الحفظ ✅');
+  };
+  if(!isNew)$('#del',s).onclick=async()=>{if(await confirmBox('حذف كلمة المرور',`متأكد بدك تحذف «${e.title}»؟ ما في رجعة.`,'حذف')){S.entries=S.entries.filter(x=>x.id!==e.id);await persist();renderAll();toast('تم الحذف')}else entryForm(e)};
+  if(isNew)setTimeout(()=>$('#f-t',s).focus(),50);
+}
+function catForm(c,fromManage){
+  const back=()=>fromManage?manageCats():closeModal();
+  const s=modal(`<h2>${c?'تعديل التصنيف':'تصنيف جديد'}<button class="ibtn x" id="cl">${ic('x')}</button></h2>
+   <div class="field"><label>اسم التصنيف</label><input class="inp" id="cn" maxlength="24" value="${esc(c?c.name:'')}"></div>
+   <div class="actions"><button class="btn primary" id="ok">${c?'حفظ':'إضافة'}</button><button class="btn ghost" id="no">إلغاء</button></div>`);
+  $('#cl',s).onclick=back;$('#no',s).onclick=back;
+  const save=async()=>{const n=$('#cn',s).value.trim();if(!n)return;if(c)c.name=n;else S.cats.push({id:uid(),name:n});await persist();renderAll();back()};
+  $('#ok',s).onclick=save;$('#cn',s).onkeydown=e=>{if(e.key==='Enter')save()};
+  setTimeout(()=>$('#cn',s).focus(),50);
+}
+function manageCats(){
+  const s=modal(`<h2>إدارة التصنيفات<button class="ibtn x" id="cl">${ic('x')}</button></h2>
+   ${S.cats.length?S.cats.map(c=>`<div class="cm-row"><span class="nm">${esc(c.name)}</span><small>${S.entries.filter(e=>e.cat===c.id).length}</small><button class="ibtn" data-ed="${esc(c.id)}" title="تعديل">${ic('edit')}</button><button class="ibtn del" data-del="${esc(c.id)}" title="حذف">${ic('x')}</button></div>`).join(''):'<p style="color:var(--muted);margin-bottom:14px;font-weight:700">ما في تصنيفات. أضف تصنيف جديد.</p>'}
+   <div class="actions"><button class="btn primary" id="na">${ic('plus')} تصنيف جديد</button></div>`);
+  $('#cl',s).onclick=closeModal;
+  $('#na',s).onclick=()=>catForm(null,true);
+  $$('[data-ed]',s).forEach(b=>b.onclick=()=>catForm(S.cats.find(c=>c.id===b.dataset.ed),true));
+  $$('[data-del]',s).forEach(b=>b.onclick=async()=>{
+    const c=S.cats.find(x=>x.id===b.dataset.del),n=S.entries.filter(e=>e.cat===c.id).length;
+    if(await confirmBox('حذف التصنيف',`حذف «${c.name}»؟`+(n?` الكلمات اللي فيه (${n}) ما راح تنحذف، بتصير «بدون تصنيف».`:''),'حذف')){
+      S.cats=S.cats.filter(x=>x.id!==c.id);S.entries.forEach(e=>{if(e.cat===c.id)e.cat=''});if(ui.cat===c.id)ui.cat='all';await persist();renderAll();
+    }
+    manageCats();
+  });
+}
+
+/* ============ PWA ============ */
+function makeIcon(n){
+  const c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d');
+  x.fillStyle='#ffe600';x.fillRect(0,0,n,n);
+  const t=n*.56,sh=n*.045,bw=n*.04,px=(n-t)/2-sh/2,py=px;
+  x.fillStyle='#111';x.fillRect(px+sh,py+sh,t,t);
+  x.fillStyle='#fff';x.fillRect(px,py,t,t);
+  x.strokeStyle='#111';x.lineWidth=bw;x.strokeRect(px+bw/2,py+bw/2,t-bw,t-bw);
+  const k=t*.62/24;x.save();x.translate(px+t/2-12*k,py+t/2-12*k);x.scale(k,k);
+  x.lineWidth=2.6;x.lineCap='square';x.lineJoin='miter';
+  x.stroke(new Path2D('M12 3 4 6v6c0 4.5 3.2 7.8 8 9 4.8-1.2 8-4.5 8-9V6l-8-3z'));x.stroke(new Path2D('m9 12 2 2 4-4'));
+  x.restore();return c.toDataURL('image/png');
+}
+function setupPWA(){
+  try{
+    const i192=makeIcon(192),i512=makeIcon(512);
+    const a=document.createElement('link');a.rel='apple-touch-icon';a.href=makeIcon(180);document.head.appendChild(a);
+    const f=document.createElement('link');f.rel='icon';f.href=i192;document.head.appendChild(f);
+    const url=location.href.split('#')[0].split('?')[0];
+    const man={name:'خزنتي — حافظة كلمات المرور',short_name:'خزنتي',description:'حافظة كلمات مرور مشفّرة',lang:'ar',dir:'rtl',start_url:url,scope:url.replace(/[^\/]*$/,''),display:'standalone',orientation:'portrait',background_color:'#111111',theme_color:'#ffe600',icons:[{src:i192,sizes:'192x192',type:'image/png',purpose:'any maskable'},{src:i512,sizes:'512x512',type:'image/png',purpose:'any maskable'}]};
+    const m=document.createElement('link');m.rel='manifest';m.href=URL.createObjectURL(new Blob([JSON.stringify(man)],{type:'application/manifest+json'}));document.head.appendChild(m);
+  }catch(e){}
+  if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+let deferredInstall=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e});
+addEventListener('appinstalled',()=>{deferredInstall=null;closeBanner(false);toast('تم تثبيت التطبيق ✅')});
+const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+async function installApp(){
+  if(deferredInstall){const d=deferredInstall;deferredInstall=null;d.prompt();try{await d.userChoice}catch(e){}return}
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),secure=location.protocol==='https:'||location.hostname==='localhost';
+  const steps=!secure?'<p style="color:var(--bad);margin-bottom:10px">التثبيت ما بيشتغل من ملف محلي. لازم ترفع الملفين (vault.html و sw.js) على استضافة https مثل Netlify أو GitHub Pages أو Vercel، وتفتح الرابط من الجوال.</p>':'';
+  const how=ios?'<ol style="padding-inline-start:20px"><li>افتح الرابط بمتصفح <b>Safari</b></li><li>اضغط زر المشاركة</li><li>اختر «إضافة إلى الشاشة الرئيسية»</li></ol>':'<ol style="padding-inline-start:20px"><li>افتح الرابط بمتصفح Chrome</li><li>اضغط قائمة المتصفح ⋮</li><li>اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»</li></ol>';
+  const s=modal(`<h2>تثبيت التطبيق<button class="ibtn x" id="cl">${ic('x')}</button></h2><div style="line-height:1.9;font-weight:700">${steps}${how}</div><div class="actions" style="margin-top:14px"><button class="btn primary" id="ok">تمام</button></div>`);
+  $('#cl',s).onclick=closeModal;$('#ok',s).onclick=closeModal;
+}
+
+/* ============ custom select + install banner ============ */
+function fancySelect(sel){
+  if(!sel||sel.dataset.fs)return;sel.dataset.fs='1';sel.style.display='none';
+  const w=document.createElement('div');w.className='fs';
+  const b=document.createElement('button');b.type='button';b.className='inp fs-btn';
+  const m=document.createElement('div');m.className='fs-menu';m.setAttribute('role','listbox');
+  w.append(b,m);sel.after(w);
+  const sync=()=>{const o=sel.options[sel.selectedIndex];b.innerHTML=`<span>${esc(o?o.text:'')}</span>${ic('chev')}`;$$('.fs-opt',m).forEach(x=>x.classList.toggle('on',x.dataset.v===sel.value))};
+  m.innerHTML=[...sel.options].map(o=>`<button type="button" class="fs-opt" data-v="${esc(o.value)}">${esc(o.text)}</button>`).join('');
+  const away=e=>{if(!w.contains(e.target))close()};
+  function close(){w.classList.remove('open');document.removeEventListener('pointerdown',away,true)}
+  b.onclick=()=>{if(w.classList.contains('open'))return close();w.classList.add('open');document.addEventListener('pointerdown',away,true)};
+  m.onclick=e=>{const o=e.target.closest('.fs-opt');if(!o)return;sel.value=o.dataset.v;sel.dispatchEvent(new Event('change',{bubbles:true}));sync();close()};
+  sync();
+}
+function closeBanner(remember){
+  const b=$('#ibanner');if(!b)return;
+  if(remember){try{localStorage.setItem('vault_ib',String(Date.now()))}catch(e){}}
+  b.classList.remove('show');setTimeout(()=>b.remove(),600);
+}
+function showInstallBanner(){
+  if(isStandalone()||$('#ibanner'))return;
+  try{const t=+localStorage.getItem('vault_ib')||0;if(Date.now()-t<3*864e5)return}catch(e){}
+  const b=document.createElement('div');b.id='ibanner';b.setAttribute('role','alert');
+  b.innerHTML=`<img alt="" src="${makeIcon(96)}"><div class="tx"><b>ثبّت خزنتي كتطبيق</b><span>أيقونة على شاشتك الرئيسية وتفتح بملء الشاشة</span></div><button class="btn" id="ib-go" type="button">تثبيت</button><button class="ibtn" id="ib-x" type="button" aria-label="إغلاق">${ic('x')}</button>`;
+  document.body.appendChild(b);
+  $('#ib-go',b).onclick=()=>{closeBanner(false);installApp()};
+  $('#ib-x',b).onclick=()=>closeBanner(true);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>b.classList.add('show')));
+}
+
+/* ============ settings ============ */
+async function settingsModal(){
+  const bioOK=await bioAvailable(),secure=window.isSecureContext;
+  const s=modal(`<h2>الإعدادات<button class="ibtn x" id="cl">${ic('x')}</button></h2>
+   ${isStandalone()?'':'<div class="sw"><div>تثبيت كتطبيق<small>أيقونة على الشاشة الرئيسية وبيفتح بملء الشاشة</small></div><button class="btn primary" id="inst" style="padding:9px 14px">تثبيت</button></div>'}
+   <div class="sw"><div>القفل التلقائي<small>يقفل الخزنة لما تتركها بدون استخدام</small></div>
+     <select class="inp" id="al" style="width:auto">${[[1,'دقيقة'],[5,'5 دقائق'],[15,'15 دقيقة'],[60,'ساعة'],[0,'بدون']].map(([v,l])=>`<option value="${v}" ${S.settings.autoLock===v?'selected':''}>${l}</option>`).join('')}</select></div>
+   <div class="sw"><div>الدخول بالبصمة<small>${bioOK?(meta.bio?(meta.bio.mode==='prf'?'مفعّلة (مشفّرة بمفتاح الجهاز)':'مفعّلة (وضع مبسّط: البصمة تفتح الخزنة على هذا الجهاز)'):'افتح الخزنة ببصمة الإصبع أو الوجه'):(secure?'جهازك أو متصفحك ما بيدعمها':'تحتاج فتح الملف عبر https أو localhost، البصمة ما بتشتغل من file://')}</small></div>
+     ${bioOK?(meta.bio?'<button class="btn danger" id="bo" style="padding:9px 14px">إيقاف</button>':'<button class="btn ghost" id="bn" style="padding:9px 14px">تفعيل</button>'):''}</div>
+   <div class="sw"><div>تغيير كلمة المرور الرئيسية</div><button class="btn ghost" id="cp" style="padding:9px 14px">تغيير</button></div>
+   <div class="sw"><div>نسخة احتياطية مشفّرة<small>ملف مشفّر بكلمة مرورك الحالية</small></div><div style="display:flex;gap:6px"><button class="btn ghost" id="ex" style="padding:9px 14px">تصدير</button><button class="btn ghost" id="im" style="padding:9px 14px">استيراد</button></div></div>
+   <div class="sw"><div>حذف الخزنة نهائيًا<small>يمسح كل البيانات من هذا المتصفح</small></div><button class="btn danger" id="wp" style="padding:9px 14px">حذف</button></div>
+   <input type="file" id="file" accept=".json,application/json" hidden>`);
+  $('#cl',s).onclick=closeModal;
+  fancySelect($('#al',s));
+  if($('#inst',s))$('#inst',s).onclick=()=>{closeModal();installApp()};
+  $('#al',s).onchange=async e=>{S.settings.autoLock=+e.target.value;await persist();resetIdle();toast('تم الحفظ')};
+  if($('#bn',s))$('#bn',s).onclick=async()=>{try{const m=await enableBio();toast(m==='prf'?'تم تفعيل البصمة 🔒':'تم تفعيل البصمة (وضع مبسّط)');settingsModal()}catch(e){toast('تعذّر تفعيل البصمة')}};
+  if($('#bo',s))$('#bo',s).onclick=()=>{delete meta.bio;localStorage.setItem('vault_meta',JSON.stringify(meta));toast('تم إيقاف البصمة');settingsModal()};
+  $('#cp',s).onclick=changePw;
+  $('#ex',s).onclick=()=>{const m={...meta};delete m.bio;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'application/json'}));a.download='vault-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast('تم تصدير النسخة الاحتياطية')};
+  $('#im',s).onclick=()=>$('#file',s).click();
+  $('#file',s).onchange=async e=>{
+    const f=e.target.files[0];if(!f)return;let m;
+    try{m=JSON.parse(await f.text());if(!m.salt||!m.data)throw 0}catch(_){return toast('ملف غير صالح')}
+    const t=modal(`<h2>استيراد نسخة احتياطية</h2><p style="color:var(--muted);margin-bottom:14px;line-height:1.7">راح يستبدل كل البيانات الحالية. اكتب كلمة المرور الرئيسية الخاصة بالنسخة.</p><div class="field"><input class="inp" id="ip" type="password"></div><div class="err" id="err"></div><div class="actions"><button class="btn primary" id="ok">استيراد</button><button class="btn ghost" id="no">إلغاء</button></div>`);
+    $('#no',t).onclick=closeModal;
+    $('#ok',t).onclick=async()=>{try{const raw=await deriveRaw($('#ip',t).value,fromB64(m.salt),m.iter);const d=await decJSON(raw,m.data);S=d;rawKey=raw;meta={v:1,salt:m.salt,iter:m.iter,data:m.data};localStorage.setItem('vault_meta',JSON.stringify(meta));closeModal();ui.cat='all';renderAll();toast('تم الاستيراد ✅')}catch(_){$('#err',t).textContent='كلمة المرور غير صحيحة أو الملف تالف'}};
+  };
+  $('#wp',s).onclick=async()=>{if(await confirmBox('حذف الخزنة نهائيًا','راح تنمسح كل كلمات المرور من هذا المتصفح ولا يمكن استرجاعها إلا من نسخة احتياطية. متأكد؟','نعم، احذف كل شيء')){localStorage.removeItem('vault_meta');meta=null;S=null;rawKey=null;showSetup()}};
+}
+function changePw(){
+  const s=modal(`<h2>تغيير كلمة المرور الرئيسية<button class="ibtn x" id="cl">${ic('x')}</button></h2>
+   <div class="field"><label>كلمة المرور الحالية</label><input class="inp" id="o" type="password"></div>
+   <div class="field"><label>كلمة المرور الجديدة</label><input class="inp" id="n1" type="password"><div class="meter"><i id="mt"></i></div><div class="meter-l" id="ml"></div></div>
+   <div class="field"><label>أعد كتابة الجديدة</label><input class="inp" id="n2" type="password"></div>
+   <div class="err" id="err"></div><div class="actions"><button class="btn primary" id="ok">تغيير</button></div>`);
+  $('#cl',s).onclick=closeModal;$('#n1',s).oninput=e=>paintMeter($('#mt',s),$('#ml',s),e.target.value);
+  $('#ok',s).onclick=async()=>{
+    const er=m=>$('#err',s).textContent=m,n=$('#n1',s).value;
+    try{const chk=await deriveRaw($('#o',s).value,fromB64(meta.salt),meta.iter);if(toB64(chk)!==toB64(rawKey))return er('كلمة المرور الحالية غير صحيحة')}catch(_){return er('خطأ')}
+    if(n.length<8)return er('لازم 8 أحرف على الأقل');if(strength(n)<2)return er('كلمة المرور الجديدة ضعيفة');if(n!==$('#n2',s).value)return er('كلمتا المرور غير متطابقتين');
+    const salt=crypto.getRandomValues(new Uint8Array(16));rawKey=await deriveRaw(n,salt,ITER);
+    meta={v:1,salt:toB64(salt),iter:ITER};await persist();closeModal();toast('تم تغيير كلمة المرور. أعد تفعيل البصمة إذا كنت تستخدمها',3500);
+  };
+}
+
+/* ============ boot ============ */
+addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+setupPWA();
+setTimeout(showInstallBanner,800);
+loadMeta();
+meta&&meta.data?showUnlock():showSetup();
+</script>
+</body>
+</html>
