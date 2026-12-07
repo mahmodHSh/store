@@ -130,7 +130,8 @@ select.inp option{color:#111;background:#fff}
 .toolbar h2{font-size:1.25rem;font-weight:800;margin-inline-end:auto;text-transform:uppercase}
 .toolbar select{width:auto;padding:9px 12px}
 .toolbar .btn{padding:9px 14px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:20px}
+.grid>*{min-width:0}
 .card{padding:14px;display:flex;flex-direction:column;gap:12px;transition:transform .1s,box-shadow .1s;animation:pop .3s steps(5) both}
 .card:hover{transform:translate(-3px,-3px);box-shadow:9px 9px 0 var(--ink)}
 .card-h{display:flex;align-items:center;gap:12px}
@@ -205,7 +206,7 @@ select.inp option{color:#111;background:#fff}
 #ibanner .ibtn:hover{background:#000;color:var(--accent)}
 @media(max-width:860px){
   .glass{box-shadow:4px 4px 0 var(--ink)}
-  .shell{grid-template-columns:1fr;padding:12px;gap:14px}
+  .shell{grid-template-columns:minmax(0,1fr);padding:12px;gap:14px}
   .brand .tx{font-size:1.1rem}
   .searchbar{top:8px}
   .side{position:static;padding:10px;display:flex;overflow-x:auto;gap:8px;scrollbar-width:none;align-items:center}
@@ -216,7 +217,7 @@ select.inp option{color:#111;background:#fff}
   .cat-add{margin:0;border-style:dashed}
   .cat-tools{margin:0;flex:none}
   .stats{grid-template-columns:repeat(2,1fr);gap:10px}
-  .grid{grid-template-columns:1fr;gap:16px}
+  .grid{grid-template-columns:minmax(0,1fr);gap:16px}
   .tb-add{display:none}
   .toolbar h2{flex-basis:100%}
   .fab{display:grid;position:fixed;bottom:20px;inset-inline-start:20px;width:60px;height:60px;place-items:center;z-index:30;background:var(--accent);color:#000;border:3px solid #000;box-shadow:5px 5px 0 #000}
@@ -369,7 +370,7 @@ function showSetup(step=1,first=''){
 }
 let fails=0;
 async function showUnlock(){
-  const bio=meta.bio&&await bioAvailable();
+  const bio=!!(meta.bio&&window.PublicKeyCredential);
   authShell(`
    <div class="logo">${ic('lock')}</div>
    <h1>خزنتي مقفلة</h1>
@@ -386,7 +387,19 @@ async function showUnlock(){
     catch(e){fails++;await sleep(Math.min(fails*600,4000));$('#err').textContent='كلمة المرور غير صحيحة';$('#go').disabled=false;pw.select()}
   };
   $('#go').onclick=go;pw.onkeydown=e=>{if(e.key==='Enter')go()};
-  if(bio){$('#bio').onclick=async()=>{try{const raw=await bioUnlockRaw();S=await decJSON(raw,meta.data);rawKey=raw;startApp()}catch(e){$('#err').textContent='تعذّر التحقق بالبصمة ('+(e&&e.name||'خطأ')+')، استخدم كلمة المرور'}};}
+  if(bio){
+    let busy=false;
+    const doBio=async()=>{
+      if(busy)return;busy=true;
+      try{const raw=await bioUnlockRaw();S=await decJSON(raw,meta.data);rawKey=raw;startApp()}
+      catch(e){const n=e&&e.name;$('#err').textContent=(n==='NotAllowedError'||n==='AbortError')?'':'تعذّر التحقق بالبصمة ('+(n||'خطأ')+')، استخدم كلمة المرور'}
+      finally{busy=false}
+    };
+    $('#bio').onclick=doBio;
+    // فتح البصمة تلقائيًا أول ما تظهر شاشة القفل
+    if(document.visibilityState==='visible')doBio();
+    else document.addEventListener('visibilitychange',function f(){if(document.visibilityState==='visible'){document.removeEventListener('visibilitychange',f);doBio()}});
+  }
 }
 
 /* ============ main app ============ */
@@ -595,7 +608,7 @@ function setupPWA(){
     const man={name:'خزنتي — حافظة كلمات المرور',short_name:'خزنتي',description:'حافظة كلمات مرور مشفّرة',lang:'ar',dir:'rtl',start_url:url,scope:url.replace(/[^\/]*$/,''),display:'standalone',orientation:'portrait',background_color:'#111111',theme_color:'#ffe600',icons:[{src:i192,sizes:'192x192',type:'image/png',purpose:'any maskable'},{src:i512,sizes:'512x512',type:'image/png',purpose:'any maskable'}]};
     const m=document.createElement('link');m.rel='manifest';m.href=URL.createObjectURL(new Blob([JSON.stringify(man)],{type:'application/manifest+json'}));document.head.appendChild(m);
   }catch(e){}
-  if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>caches.open('vault-v2').then(c=>c.add(location.href.split('#')[0]))).catch(()=>{});
 }
 let deferredInstall=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e});
