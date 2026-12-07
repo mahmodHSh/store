@@ -317,7 +317,7 @@ async function prfSecret(credId,salt){
   const f=r.getClientExtensionResults().prf?.results?.first;return f?new Uint8Array(f):null;
 }
 async function enableBio(){
-  const cred=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:'خزنتي'},user:{id:crypto.getRandomValues(new Uint8Array(16)),name:'vault',displayName:'خزنتي'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},timeout:60000,extensions:{prf:{}}}});
+  const cred=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:'خزنتي'},user:{id:crypto.getRandomValues(new Uint8Array(16)),name:'vault',displayName:'خزنتي'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'required',requireResidentKey:true},timeout:60000,extensions:{prf:{}}}});
   const id=new Uint8Array(cred.rawId);let mode='gate';const salt=crypto.getRandomValues(new Uint8Array(32));
   if(cred.getClientExtensionResults().prf?.enabled){
     try{const sec=await prfSecret(id,salt);if(sec){meta.bio={mode:'prf',id:toB64(id),salt:toB64(salt),wrap:await encBytes(sec,rawKey)};mode='prf'}}catch(e){}
@@ -386,7 +386,7 @@ async function showUnlock(){
     catch(e){fails++;await sleep(Math.min(fails*600,4000));$('#err').textContent='كلمة المرور غير صحيحة';$('#go').disabled=false;pw.select()}
   };
   $('#go').onclick=go;pw.onkeydown=e=>{if(e.key==='Enter')go()};
-  if(bio){$('#bio').onclick=async()=>{try{const raw=await bioUnlockRaw();S=await decJSON(raw,meta.data);rawKey=raw;startApp()}catch(e){$('#err').textContent='تعذّر التحقق بالبصمة، استخدم كلمة المرور'}};}
+  if(bio){$('#bio').onclick=async()=>{try{const raw=await bioUnlockRaw();S=await decJSON(raw,meta.data);rawKey=raw;startApp()}catch(e){$('#err').textContent='تعذّر التحقق بالبصمة ('+(e&&e.name||'خطأ')+')، استخدم كلمة المرور'}};}
 }
 
 /* ============ main app ============ */
@@ -658,7 +658,7 @@ async function settingsModal(){
   fancySelect($('#al',s));
   if($('#inst',s))$('#inst',s).onclick=()=>{closeModal();installApp()};
   $('#al',s).onchange=async e=>{S.settings.autoLock=+e.target.value;await persist();resetIdle();toast('تم الحفظ')};
-  if($('#bn',s))$('#bn',s).onclick=async()=>{try{const m=await enableBio();toast(m==='prf'?'تم تفعيل البصمة 🔒':'تم تفعيل البصمة (وضع مبسّط)');settingsModal()}catch(e){toast('تعذّر تفعيل البصمة')}};
+  if($('#bn',s))$('#bn',s).onclick=async()=>{try{const m=await enableBio();toast(m==='prf'?'تم تفعيل البصمة 🔒':'تم تفعيل البصمة (وضع مبسّط)');settingsModal()}catch(e){toast('تعذّر تفعيل البصمة ('+(e&&e.name||'خطأ')+(e&&e.message?': '+String(e.message).slice(0,70):'')+')',6000)}};
   if($('#bo',s))$('#bo',s).onclick=()=>{delete meta.bio;localStorage.setItem('vault_meta',JSON.stringify(meta));toast('تم إيقاف البصمة');settingsModal()};
   $('#cp',s).onclick=changePw;
   $('#ex',s).onclick=()=>{const m={...meta};delete m.bio;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'application/json'}));a.download='vault-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast('تم تصدير النسخة الاحتياطية')};
